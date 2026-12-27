@@ -78,8 +78,8 @@
 "help.line.ctl_alias" = "  qxeco <子命令> [参数...]                                   等同于 --ctl"
 "help.opt.config" = "  --config <path>            指定 config.json 路径"
 "help.opt.config_key" = "  --config-<key>=<值>       本次启动覆盖配置项, 可多次"
-"help.opt.config_ex1" = "     例: --config-server.listeners=[\"127.0.0.1:12345\"]"
-"help.opt.config_ex2" = "         --config-server.listeners=[\"fd:3\"]   (继承已监听 fd, systemd socket 激活)"
+help.opt.config_ex1 = '     例: --config-server.listeners=["127.0.0.1:12345"]'
+help.opt.config_ex2 = '         --config-server.listeners=["fd:3"]   (继承已监听 fd, systemd socket 激活)'
 "help.opt.config_ex3" = "         --config-auth.token=abc"
 "help.opt.address" = "  --address <addr>          连接地址, 默认 unix:${var:sock}"
 "help.opt.tcp" = "    TCP:  127.0.0.1:12345"
@@ -93,7 +93,7 @@
 "help.kv.l2" = "      qxeco wallet create platform_uid=123456 wallet_id=mc"
 "help.kv.l3" = "      qxeco coin create id=Star symbol=STAR decimals=2 name.en_US=Star name.zh_CN=星星"
 "help.kv.l4" = "  点号路径生成嵌套 map (仅 name / description 是 map 字段, 后接 en_US 等语言后缀):"
-"help.kv.l5" = "      name.en_US=Star name.zh_CN=星星  ->  {"name":{"en_US":"Star","zh_CN":"星星"}}"
+help.kv.l5 = '      name.en_US=Star name.zh_CN=星星  ->  {"name":{"en_US":"Star","zh_CN":"星星"}}'
 "help.kv.l6" = "  类型自动推断: decimals=2 (整数)  amount=100 (整数)  is_default=true (布尔); 其余按字符串。"
 "help.kv.l7" = "  少数命令保留短位置写法: coin create Star STAR 2  (依次为 id symbol decimals)"
 "help.kv.l8" = "  缺少的必填字段会一次性全部报出; 同一 key 重复时取最后一个值。"

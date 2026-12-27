@@ -73,8 +73,8 @@
 "help.line.ctl_alias" = "  qxeco <subcommand> [args...]                               same as --ctl"
 "help.opt.config" = "  --config <path>            path to config.json"
 "help.opt.config_key" = "  --config-<key>=<value>     override a config item for this run, repeatable"
-"help.opt.config_ex1" = "      e.g. --config-server.listeners=[\"127.0.0.1:12345\"]"
-"help.opt.config_ex2" = "         --config-server.listeners=[\"fd:3\"]   (inherit listened fd, systemd socket activation)"
+help.opt.config_ex1 = '      e.g. --config-server.listeners=["127.0.0.1:12345"]'
+help.opt.config_ex2 = '         --config-server.listeners=["fd:3"]   (inherit listened fd, systemd socket activation)'
 "help.opt.config_ex3" = "         --config-auth.token=abc"
 "help.opt.address" = "  --address <addr>          connect address, default unix:${var:sock}"
 "help.opt.tcp" = "    TCP:  127.0.0.1:12345"
@@ -88,7 +88,7 @@
 "help.kv.l2" = "      qxeco wallet create platform_uid=123456 wallet_id=mc"
 "help.kv.l3" = "      qxeco coin create id=Star symbol=STAR decimals=2 name.en_US=Star name.zh_CN=星星"
 "help.kv.l4" = "  Dotted key builds a nested map (only name / description are map fields, i18n suffix like en_US):"
-"help.kv.l5" = "      name.en_US=Star name.zh_CN=星星  ->  {"name":{"en_US":"Star","zh_CN":"星星"}}"
+help.kv.l5 = '      name.en_US=Star name.zh_CN=星星  ->  {"name":{"en_US":"Star","zh_CN":"星星"}}'
 "help.kv.l6" = "  Types are inferred: decimals=2 (int)  amount=100 (int)  is_default=true (bool); other values are strings."
 "help.kv.l7" = "  Short positional form is accepted for a few commands: coin create Star STAR 2  (id symbol decimals)"
 "help.kv.l8" = "  Missing required fields are reported all at once; duplicate key keeps the last value."
