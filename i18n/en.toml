@@ -140,3 +140,12 @@
 "server.kill_failed" = "qxeco: failed to kill pid ${var:pid}"
 "server.kill_none" = "qxeco: no start-flagged background server found (systemd/manual ones are left untouched)"
 "server.kill_multi" = "qxeco: multiple start-flagged servers found, specify one:\n${var:list}"
+
+# ---- k=v 参数解析 ----
+"err.kv_empty_key" = "empty key in k=v argument"
+"err.kv_bad_dot" = "dotted key ${var:key} not allowed (${var:parent} is not a map field)"
+"err.kv_not_map" = "${var:key} is not a map field, cannot use dotted key"
+"err.kv_unknown_flag" = "unknown option ${var:flag}; ${var:hint}"
+"err.kv_unexpected_pos" = "unexpected positional value ${var:val}, expected ${var:want}"
+"err.kv_type" = "invalid value for ${var:key}: expected ${var:want}, got ${var:val}"
+"err.kv_missing" = "missing required field(s): ${var:fields}  (e.g. ${var:example})"

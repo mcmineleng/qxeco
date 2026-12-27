@@ -145,3 +145,12 @@
 "server.kill_failed" = "qxeco: 未能杀掉 pid ${var:pid}"
 "server.kill_none" = "qxeco: 未发现带启动标记的后台服务 (systemd/手动启动的不会被处理)"
 "server.kill_multi" = "qxeco: 存在多个带启动标记的服务, 请指定其一:\n${var:list}"
+
+# ---- k=v 参数解析 ----
+"err.kv_empty_key" = "k=v 参数中存在空键名"
+"err.kv_bad_dot" = "不支持点路径键 ${var:key}（${var:parent} 不是 map 字段）"
+"err.kv_not_map" = "${var:key} 不是 map 字段，不能用点路径"
+"err.kv_unknown_flag" = "未知选项 ${var:flag}；${var:hint}"
+"err.kv_unexpected_pos" = "多余的位置参数 ${var:val}，应为 ${var:want}"
+"err.kv_type" = "${var:key} 取值非法：需要${var:want}，实际 ${var:val}"
+"err.kv_missing" = "缺少必填字段: ${var:fields}  (例如 ${var:example})"

@@ -630,190 +630,395 @@ async fn run_ctl(
 }
 
 /// 把 ctl 子命令映射为 (action, data)
+// ============================================================
+//  k=v 参数引擎（全体子命令统一：顺序无关、完整字段名）
+// ------------------------------------------------------------
+//  设计：
+//    - 一切参数写成 key=value，位置无所谓
+//    - 键名即 RPC 字段名（camelCase/snake_case 按服务端实际拼写）
+//    - 点路径写嵌套对象：name.en_US=Star  -> {"name":{"en_US":"Star"}}
+//                       name.en_US=A name.zh_CN=B -> 自动聚合成一个 map
+//    - 布尔：flag       -> true
+//            flag=true  / false / 1 / 0 / yes / no / on / off
+//    - 数字：自动按 i64 / u8 解析（按字段类型表）
+//    - 纯 positional（无 '='）仅在 positional 白名单内接受，其余报错并提示拼写
+//    - 重复键：后写覆盖前写（不报错，便于脚本里 -- 覆盖默认值）
+// ============================================================
+
+/// 值类型提示：决定 k=v 解析成什么 JSON 类型
+#[derive(Clone, Copy)]
+enum Ty {
+    Str,
+    Int,
+    U8,
+    Bool,
+}
+
+/// 各子命令的字段类型表。未列出的键一律按 Str 处理。
+/// 点路径子键（name.en_US）继承父键的类型语义：父为 Map 时子恒为 Str。
+fn field_types(sub: &str) -> &'static [(&'static str, Ty)] {
+    const COIN_CREATE: &[(&str, Ty)] = &[
+        ("id", Ty::Str),
+        ("symbol", Ty::Str),
+        ("decimals", Ty::U8),
+        // display_names / description 用点路径: name.en_US= description.zh_CN=
+    ];
+    const COIN_UPDATE: &[(&str, Ty)] = &[
+        ("id", Ty::Str),
+        ("new_id", Ty::Str),
+        ("symbol", Ty::Str),
+        ("decimals", Ty::U8),
+    ];
+    const WALLET_CREATE: &[(&str, Ty)] = &[
+        ("wallet_id", Ty::Str),
+        ("platform_uid", Ty::Str),
+        ("platform_id", Ty::Str),
+        ("is_default", Ty::Bool),
+    ];
+    const WALLET_ADD: &[(&str, Ty)] = &[
+        ("platform_uid", Ty::Str),
+        ("wallet_id", Ty::Str),
+        ("platform_id", Ty::Str),
+    ];
+    const WALLET_RESPOND: &[(&str, Ty)] = &[
+        ("code", Ty::Str),
+        ("platform_uid", Ty::Str),
+        ("wallet_id", Ty::Str),
+        ("username", Ty::Str),
+        ("nickname", Ty::Str),
+        ("platform_id", Ty::Str),
+    ];
+    const AMT: &[(&str, Ty)] = &[
+        ("wallet_id", Ty::Str),
+        ("amount", Ty::Int),
+        ("coin", Ty::Str),
+    ];
+    const PAY: &[(&str, Ty)] = &[
+        ("wallet_id", Ty::Str),
+        ("to", Ty::Str),
+        ("amount", Ty::Int),
+        ("coin", Ty::Str),
+    ];
+    const TX: &[(&str, Ty)] = &[
+        ("wallet_id", Ty::Str),
+        ("coin", Ty::Str),
+        ("limit", Ty::Int),
+    ];
+    match sub {
+        "coin.create" => COIN_CREATE,
+        "coin.update" => COIN_UPDATE,
+        "wallet.create" => WALLET_CREATE,
+        "wallet.add" => WALLET_ADD,
+        "wallet.respond" => WALLET_RESPOND,
+        "add" => AMT,
+        "remove" => AMT,
+        "pay" => PAY,
+        "tx" => TX,
+        _ => &[],
+    }
+}
+
+/// 这些键接受"点路径"写法（k.subkey=v 聚合成 map）
+const MAP_KEYS: &[&str] = &["name", "description"];
+
+fn lookup_ty(sub: &str, key: &str) -> Ty {
+    field_types(sub)
+        .iter()
+        .find(|(k, _)| *k == key)
+        .map(|(_, t)| *t)
+        .unwrap_or(Ty::Str)
+}
+
+fn parse_bool(s: &str) -> Option<bool> {
+    match s.to_ascii_lowercase().as_str() {
+        "true" | "1" | "yes" | "y" | "on" => Some(true),
+        "false" | "0" | "no" | "n" | "off" => Some(false),
+        _ => None,
+    }
+}
+
+fn coerce(sub: &str, key: &str, raw: &str) -> Result<serde_json::Value, String> {
+    let bad = |want: &str| {
+        Err(t_vars(
+            "err.kv_type",
+            {
+                let mut m = std::collections::HashMap::new();
+                m.insert("key".to_string(), key.to_string());
+                m.insert("want".to_string(), want.to_string());
+                m.insert("val".to_string(), raw.to_string());
+                m
+            },
+        ))
+    };
+    Ok(match lookup_ty(sub, key) {
+        Ty::Str => serde_json::Value::String(raw.to_string()),
+        Ty::Int => serde_json::Value::Number(
+            serde_json::Number::from(raw.parse::<i64>().map_err(|_| bad("整数"))?),
+        ),
+        Ty::U8 => {
+            let n = raw.parse::<u8>().map_err(|_| bad("0-255 整数"))?;
+            serde_json::Value::Number(serde_json::Number::from(n))
+        }
+        Ty::Bool => serde_json::Value::Bool(
+            parse_bool(raw).ok_or_else(|| bad("布尔(true/false)"))?,
+        ),
+    })
+}
+
+/// 把 k=v 序列解析成 JSON Object。
+/// positional 白名单：这些键允许用裸值（无 '='）按声明顺序补齐。
+fn parse_kv(
+    sub: &str,
+    args: &[String],
+    positional: &[&str],
+) -> Result<serde_json::Value, String> {
+    use serde_json::Value;
+    let mut obj = serde_json::Map::new();
+    let mut pos_i = 0usize;
+    for tok in args {
+        if tok == "--" {
+            continue;
+        }
+        if let Some(eq) = tok.find('=') {
+            let (k, v) = (&tok[..eq], &tok[eq + 1..]);
+            if k.is_empty() {
+                return Err(t("err.kv_empty_key"));
+            }
+            // 点路径: name.en_US=Star -> obj["name"]["en_US"]="Star"
+            if let Some(dot) = k.find('.') {
+                let (parent, child) = (&k[..dot], &k[dot + 1..]);
+                if !MAP_KEYS.contains(&parent) {
+                    return Err(t_vars(
+                        "err.kv_bad_dot",
+                        {
+                            let mut m = std::collections::HashMap::new();
+                            m.insert("key".to_string(), k.to_string());
+                            m.insert("parent".to_string(), parent.to_string());
+                            m
+                        },
+                    ));
+                }
+                if child.is_empty() {
+                    return Err(t("err.kv_empty_key"));
+                }
+                let entry = obj
+                    .entry(parent.to_string())
+                    .or_insert_with(|| Value::Object(serde_json::Map::new()));
+                match entry {
+                    Value::Object(map) => {
+                        map.insert(child.to_string(), Value::String(v.to_string()));
+                    }
+                    _ => return Err(t_vars("err.kv_not_map", kv("key", parent.to_string()))),
+                }
+            } else {
+                obj.insert(k.to_string(), coerce(sub, k, v)?);
+            }
+        } else if tok.starts_with('-') {
+            return Err(t_vars(
+                "err.kv_unknown_flag",
+                {
+                    let mut m = std::collections::HashMap::new();
+                    m.insert("flag".to_string(), tok.clone());
+                    m.insert("hint".to_string(), "参数已统一为 k=v 形式，例如 platform_uid=xxx".to_string());
+                    m
+                },
+            ));
+        } else {
+            // 裸位置值：仅在白名单内按顺序接受
+            if pos_i >= positional.len() {
+                return Err(t_vars(
+                    "err.kv_unexpected_pos",
+                    {
+                        let mut m = std::collections::HashMap::new();
+                        m.insert("val".to_string(), tok.clone());
+                        m.insert(
+                            "want".to_string(),
+                            format!("{}=", positional.join("= ... ")),
+                        );
+                        m
+                    },
+                ));
+            }
+            let key = positional[pos_i];
+            pos_i += 1;
+            let val = coerce(sub, key, tok)?;
+            obj.insert(key.to_string(), val);
+        }
+    }
+    Ok(Value::Object(obj))
+}
+
+/// 必填校验：缺哪个报哪个，一次报全
+fn require(obj: &serde_json::Value, fields: &[&str]) -> Result<(), String> {
+    let missing: Vec<&str> = fields
+        .iter()
+        .filter(|f| {
+            obj.get(**f)
+                .map(|v| match v {
+                    serde_json::Value::String(s) => s.trim().is_empty(),
+                    _ => false,
+                })
+                .unwrap_or(true)
+        })
+        .cloned()
+        .collect();
+    if missing.is_empty() {
+        Ok(())
+    } else {
+        Err(t_vars(
+            "err.kv_missing",
+            {
+                let mut m = std::collections::HashMap::new();
+                m.insert("fields".to_string(), missing.join(", "));
+                m.insert("example".to_string(), format!("{}=...", missing[0]));
+                m
+            },
+        ))
+    }
+}
+
 fn build_request(args: &[String]) -> Result<(String, serde_json::Value), String> {
-    use serde_json::json;
+    use serde_json::Value;
     let (cmd, rest) = args.split_first().ok_or("缺少子命令")?;
-    let s = |v: &serde_json::Value| v.as_str().map(|x| x.to_string());
+    let s = |v: &Value| v.as_str().map(|x| x.to_string());
+
     match cmd.as_str() {
         "raw" => {
             let raw = rest.first().ok_or_else(|| t("ctl.need_json"))?;
-            let v: serde_json::Value = serde_json::from_str(raw)
+            let v: Value = serde_json::from_str(raw)
                 .map_err(|e| t_vars("ctl.raw_parse", kv("err", e.to_string())))?;
-            let method = v.get("action").or_else(|| v.get("method")).and_then(s).ok_or_else(|| t("ctl.raw_missing_action"))?;
-            let data = v.get("data").or_else(|| v.get("params")).cloned().unwrap_or(json!({}));
+            let method = v.get("action").or_else(|| v.get("method")).and_then(s)
+                .ok_or_else(|| t("ctl.raw_missing_action"))?;
+            let data = v.get("data").or_else(|| v.get("params")).cloned().unwrap_or(Value::Object(Default::default()));
             Ok((method, data))
         }
+
+        // ---------- coin ----------
         "coin" => {
             let (sub, r) = rest.split_first().ok_or_else(|| t("ctl.coin_need_sub"))?;
             match sub.as_str() {
-                "list" => Ok(("coin.list".into(), json!({}))),
-                "get" => Ok(("coin.get".into(), json!({"id": need(r, 0, "id")?}))),
+                "list" => Ok(("coin.list".into(), Value::Object(Default::default()))),
+                "get" => {
+                    let m = parse_kv("coin.get", r, &["id"])?;
+                    require(&m, &["id"])?;
+                    Ok(("coin.get".into(), m))
+                }
                 "create" => {
-                    let id = need(r, 0, "id")?;
-                    let symbol = opt(r, 1);
-                    let decimals = opt(r, 2).and_then(|x| x.parse::<u8>().ok());
-                    Ok(("coin.create".into(), json!({"id": id, "symbol": symbol.unwrap_or_default(), "decimals": decimals.unwrap_or(0)})))
+                    // 裸值兼容顺序: id symbol decimals
+                    let m = parse_kv("coin.create", r, &["id", "symbol", "decimals"])?;
+                    require(&m, &["id"])?;
+                    Ok(("coin.create".into(), m))
                 }
-                "set-main" => Ok(("coin.set_main".into(), json!({"id": need(r, 0, "id")?}))),
+                "set-main" => {
+                    let m = parse_kv("coin.set_main", r, &["id"])?;
+                    require(&m, &["id"])?;
+                    Ok(("coin.set_main".into(), m))
+                }
                 "update" => {
-                    let id = need(r, 0, "id")?;
-                    let mut m = serde_json::Map::new();
-                    m.insert("id".into(), json!(id));
-                    let mut i = 1;
-                    while i < r.len() {
-                        match r[i].as_str() {
-                            "--symbol" => { i += 1; m.insert("symbol".into(), json!(opt(r, i).ok_or_else(|| t_vars("err.missing_arg", kv("name", "--symbol".to_string())))?)); }
-                            "--decimals" => { i += 1; m.insert("decimals".into(), json!(opt(r, i).ok_or_else(|| t_vars("err.missing_arg", kv("name", "--decimals".to_string())))?.parse::<u8>().map_err(|_| t("ctl.decimals_range"))?)); }
-                            other => return Err(t_vars("ctl.unknown_update_opt", kv("opt", other.to_string()))),
-                        }
-                        i += 1;
-                    }
-                    Ok(("coin.update".into(), serde_json::Value::Object(m)))
+                    let m = parse_kv("coin.update", r, &["id"])?;
+                    require(&m, &["id"])?;
+                    Ok(("coin.update".into(), m))
                 }
-                "delete" => Ok(("coin.delete".into(), json!({"id": need(r, 0, "id")?}))),
-                other => Err(format!("未知 coin 子命令 {other}")),
+                "delete" => {
+                    let m = parse_kv("coin.delete", r, &["id"])?;
+                    require(&m, &["id"])?;
+                    Ok(("coin.delete".into(), m))
+                }
+                other => Err(t_vars("err.unknown_subcommand", kv("cmd", format!("coin {other}")))),
             }
         }
+
+        // ---------- wallet ----------
         "wallet" => {
-            let (sub, r) = rest.split_first().ok_or_else(|| "wallet 需要子命令 (create|list|default|remove|add|respond|holders)".to_string())?;
+            let (sub, r) = rest.split_first().ok_or_else(|| {
+                "wallet 需要子命令 (create|list|default|remove|add|respond|holders)".to_string()
+            })?;
             match sub.as_str() {
-                // wallet create [wid] [--default] [--platform <pid>]
                 "create" => {
-                    let mut i = 0;
-                    let mut wid: Option<String> = None;
-                    let mut is_default = true;
-                    let mut platform: Option<String> = None;
-                    while i < r.len() {
-                        match r[i].as_str() {
-                            "--default" => { is_default = true; }
-                            "--no-default" => { is_default = false; }
-                            "--platform" => { i += 1; platform = opt(r, i); }
-                            other if other.starts_with('-') => {
-                                return Err(format!("未知 wallet create 选项 {other}"));
-                            }
-                            other => { wid = Some(other.to_string()); }
-                        }
-                        i += 1;
-                    }
-                    let mut m = json!({});
-                    if let Some(w) = wid { m["wallet_id"] = json!(w); }
-                    m["is_default"] = json!(is_default);
-                    if let Some(p) = platform { m["platform_id"] = json!(p); }
+                    let m = parse_kv("wallet.create", r, &["wallet_id", "platform_uid"])?;
+                    require(&m, &["platform_uid"])?;
                     Ok(("wallet.create".into(), m))
                 }
-                // wallet list [--platform <pid>]
                 "list" => {
-                    let mut platform: Option<String> = None;
-                    let mut i = 0;
-                    while i < r.len() {
-                        match r[i].as_str() {
-                            "--platform" => { i += 1; platform = opt(r, i); }
-                            other => return Err(format!("未知 wallet list 选项 {other}")),
-                        }
-                        i += 1;
-                    }
-                    let mut m = json!({});
-                    if let Some(p) = platform { m["platform_id"] = json!(p); }
+                    let m = parse_kv("wallet.list", r, &[])?;
                     Ok(("wallet.list".into(), m))
                 }
-                // wallet default <wid> [--platform <pid>]
                 "default" => {
-                    let wid = need(r, 0, "wallet_id")?;
-                    let mut platform: Option<String> = None;
-                    let mut i = 1;
-                    while i < r.len() {
-                        match r[i].as_str() {
-                            "--platform" => { i += 1; platform = opt(r, i); }
-                            other => return Err(format!("未知 wallet default 选项 {other}")),
-                        }
-                        i += 1;
-                    }
-                    let mut m = json!({"wallet_id": wid});
-                    if let Some(p) = platform { m["platform_id"] = json!(p); }
+                    let m = parse_kv("wallet.default", r, &["wallet_id"])?;
+                    require(&m, &["wallet_id"])?;
                     Ok(("wallet.default".into(), m))
                 }
-                // wallet remove [wid] [--platform <pid>]  (不传 wid 移除默认钱包)
                 "remove" => {
-                    let mut wid: Option<String> = None;
-                    let mut platform: Option<String> = None;
-                    let mut i = 0;
-                    while i < r.len() {
-                        match r[i].as_str() {
-                            "--platform" => { i += 1; platform = opt(r, i); }
-                            other if other.starts_with('-') => {
-                                return Err(format!("未知 wallet remove 选项 {other}"));
-                            }
-                            other => { wid = Some(other.to_string()); }
-                        }
-                        i += 1;
-                    }
-                    let mut m = json!({});
-                    if let Some(w) = wid { m["wallet_id"] = json!(w); }
-                    if let Some(p) = platform { m["platform_id"] = json!(p); }
+                    let m = parse_kv("wallet.remove", r, &["wallet_id"])?;
                     Ok(("wallet.remove".into(), m))
                 }
-                // wallet add <puid> [wid] [--platform <pid>]
                 "add" => {
-                    let puid = need(r, 0, "platform_uid")?;
-                    let mut wid: Option<String> = None;
-                    let mut platform: Option<String> = None;
-                    let mut i = 1;
-                    while i < r.len() {
-                        match r[i].as_str() {
-                            "--platform" => { i += 1; platform = opt(r, i); }
-                            other if other.starts_with('-') => {
-                                return Err(format!("未知 wallet add 选项 {other}"));
-                            }
-                            other => { wid = Some(other.to_string()); }
-                        }
-                        i += 1;
-                    }
-                    let mut m = json!({"platform_uid": puid});
-                    if let Some(w) = wid { m["wallet_id"] = json!(w); }
-                    if let Some(p) = platform { m["platform_id"] = json!(p); }
+                    let m = parse_kv("wallet.add", r, &["platform_uid", "wallet_id"])?;
+                    require(&m, &["platform_uid"])?;
                     Ok(("wallet.add".into(), m))
                 }
-                // wallet respond <code> <puid> <wid> [--username U] [--nickname N]
                 "respond" => {
-                    let code = need(r, 0, "code")?;
-                    let puid = need(r, 1, "platform_uid")?;
-                    let wid = need(r, 2, "wallet_id")?;
-                    let mut username: Option<String> = None;
-                    let mut nickname: Option<String> = None;
-                    let mut platform: Option<String> = None;
-                    let mut i = 3;
-                    while i < r.len() {
-                        match r[i].as_str() {
-                            "--username" => { i += 1; username = opt(r, i); }
-                            "--nickname" => { i += 1; nickname = opt(r, i); }
-                            "--platform" => { i += 1; platform = opt(r, i); }
-                            other => return Err(format!("未知 wallet respond 选项 {other}")),
-                        }
-                        i += 1;
-                    }
-                    let mut m = json!({"code": code, "platform_uid": puid, "wallet_id": wid});
-                    if let Some(u) = username { m["username"] = json!(u); }
-                    if let Some(n) = nickname { m["nickname"] = json!(n); }
-                    if let Some(p) = platform { m["platform_id"] = json!(p); }
+                    let m = parse_kv("wallet.respond", r, &["code", "platform_uid", "wallet_id"])?;
+                    require(&m, &["code", "platform_uid", "wallet_id"])?;
                     Ok(("wallet.respond".into(), m))
                 }
-                // wallet holders <wid>
-                "holders" => Ok(("wallet.holders".into(), json!({"wallet_id": need(r, 0, "wallet_id")?}))),
-                other => Err(format!("未知 wallet 子命令 {other}")),
+                "holders" => {
+                    let m = parse_kv("wallet.holders", r, &["wallet_id"])?;
+                    require(&m, &["wallet_id"])?;
+                    Ok(("wallet.holders".into(), m))
+                }
+                other => Err(t_vars("err.unknown_subcommand", kv("cmd", format!("wallet {other}")))),
             }
         }
-        "balance" => Ok(("wallet.balance".into(), json!({"wallet_id": need(rest, 0, "wallet_id")?, "coin": opt(rest, 1)}))),
-        "add" => Ok(("add".into(), json!({"wallet_id": need(rest, 0, "wid")?, "amount": parse_amount(need(rest, 1, "amount")?)?, "coin": opt(rest, 2)}))),
-        "remove" => Ok(("remove".into(), json!({"wallet_id": need(rest, 0, "wid")?, "amount": parse_amount(need(rest, 1, "amount")?)?, "coin": opt(rest, 2)}))),
-        "pay" => Ok(("pay".into(), json!({"wallet_id": need(rest, 0, "wid")?, "to": need(rest, 1, "to")?, "amount": parse_amount(need(rest, 2, "amount")?)?, "coin": opt(rest, 3)}))),
-        "tx" => Ok(("transaction.list".into(), json!({"wallet_id": need(rest, 0, "wallet_id")?, "coin": opt(rest, 1), "limit": opt(rest, 2).and_then(|x| x.parse::<i64>().ok())}))),
-        "subscribe" => Ok(("wallet.subscribe".into(), json!({"wallet_id": need(rest, 0, "wallet_id")?, "event_types": rest.get(1..).map(|v| v.to_vec())}))),
-        "unsubscribe" => Ok(("wallet.unsubscribe".into(), json!({"wallet_id": need(rest, 0, "wallet_id")?}))),
-        "bind" => {
-            let (sub, _r) = rest.split_first().ok_or_else(|| t("ctl.bind_need_sub"))?;
-            match sub.as_str() {
-                other => Err(t_vars("err.unknown_subcommand", kv("cmd", format!("bind {other}")))),
+
+        // ---------- 顶层动作 ----------
+        "balance" => {
+            let m = parse_kv("balance", rest, &["wallet_id", "coin"])?;
+            require(&m, &["wallet_id"])?;
+            Ok(("wallet.balance".into(), m))
+        }
+        "add" => {
+            let m = parse_kv("add", rest, &["wallet_id", "amount", "coin"])?;
+            require(&m, &["wallet_id", "amount"])?;
+            Ok(("add".into(), m))
+        }
+        "remove" => {
+            let m = parse_kv("remove", rest, &["wallet_id", "amount", "coin"])?;
+            require(&m, &["wallet_id", "amount"])?;
+            Ok(("remove".into(), m))
+        }
+        "pay" => {
+            let m = parse_kv("pay", rest, &["wallet_id", "to", "amount", "coin"])?;
+            require(&m, &["wallet_id", "to", "amount"])?;
+            Ok(("pay".into(), m))
+        }
+        "tx" => {
+            let m = parse_kv("tx", rest, &["wallet_id", "coin", "limit"])?;
+            require(&m, &["wallet_id"])?;
+            Ok(("transaction.list".into(), m))
+        }
+        "subscribe" => {
+            let m = parse_kv("subscribe", rest, &["wallet_id"])?;
+            require(&m, &["wallet_id"])?;
+            // event_types 支持重复或逗号分隔: event_types=a,b
+            let evs: Vec<String> = m.get("event_types")
+                .and_then(|v| s(v))
+                .map(|x| x.split(',').filter(|p| !p.is_empty()).map(|p| p.to_string()).collect())
+                .unwrap_or_default();
+            let mut o = m;
+            if !evs.is_empty() {
+                o["event_types"] = serde_json::Value::Array(evs.into_iter().map(serde_json::Value::String).collect());
             }
+            Ok(("wallet.subscribe".into(), o))
+        }
+        "unsubscribe" => {
+            let m = parse_kv("unsubscribe", rest, &["wallet_id"])?;
+            require(&m, &["wallet_id"])?;
+            Ok(("wallet.unsubscribe".into(), m))
+        }
+        "bind" => {
+            let (_sub, _r) = rest.split_first().ok_or_else(|| t("ctl.bind_need_sub"))?;
+            Err(t_vars("err.unknown_subcommand", kv("cmd", "bind".to_string())))
         }
         other => Err(t_vars("err.unknown_subcommand", kv("cmd", other.to_string()))),
     }
