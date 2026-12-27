@@ -738,17 +738,22 @@ fn parse_bool(s: &str) -> Option<bool> {
 }
 
 fn coerce(sub: &str, key: &str, raw: &str) -> Result<serde_json::Value, String> {
-    let bad = |want: &str| {
-        Err(t_vars(
+    // 注意: bad 必须返回 String(而非 Result)。它被用在 map_err(|_| bad(..))
+    // 与 ok_or_else(|| bad(..)) 中, 这两个组合子期待闭包返回“错误类型本身”。
+    // 若返回 Result, 表达式会变成 Result<_, Result<_, String>>, ? 无法把内层
+    // Result 转成 String(E0277)。
+    let bad = |want: &str| -> String {
+        t_vars(
             "err.kv_type",
             {
-                let mut m = std::collections::HashMap::new();
+                let mut m = std::collections::HashMap::<String, String>::new();
+                m.insert("sub".to_string(), sub.to_string());
                 m.insert("key".to_string(), key.to_string());
                 m.insert("want".to_string(), want.to_string());
                 m.insert("val".to_string(), raw.to_string());
                 m
             },
-        ))
+        )
     };
     Ok(match lookup_ty(sub, key) {
         Ty::Str => serde_json::Value::String(raw.to_string()),
