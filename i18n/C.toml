@@ -70,8 +70,8 @@
 "help.line.ctl_alias" = "  qxeco <subcommand> [args...]                               same as --ctl"
 "help.opt.config" = "  --config <path>            path to config.json"
 "help.opt.config_key" = "  --config-<key>=<value>     override a config item for this run, repeatable"
-help.opt.config_ex1 = '      e.g. --config-server.listeners=["127.0.0.1:12345"]'
-help.opt.config_ex2 = '         --config-server.listeners=["fd:3"]   (inherit listened fd, systemd socket activation)'
+"help.opt.config_ex1" = '      e.g. --config-server.listeners=["127.0.0.1:12345"]'
+"help.opt.config_ex2" = '         --config-server.listeners=["fd:3"]   (inherit listened fd, systemd socket activation)'
 "help.opt.config_ex3" = "         --config-auth.token=abc"
 "help.opt.address" = "  --address <addr>          connect address, default unix:${var:sock}"
 "help.opt.tcp" = "    TCP:  127.0.0.1:12345"
