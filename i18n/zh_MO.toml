@@ -1,58 +1,133 @@
-# qxeco 框架文案 —— 繁體中文（澳門）(zh_MO)
-# 源檔：供翻譯/編譯 .locale 使用，執行期不讀。編譯成 zh_MO.locale 放到 <cwd>/locale/。
-# 用語採澳門習慣：與香港相近，但部分用詞略有差異（如「後台」「參數」「子指令」「整數」）。
+# qxeco 框架文案 —— 繁體中文 (zh_MO，澳門)
+# 來源檔：供翻譯/編譯用，執行期不讀取。編譯成 .locale 放到 <cwd>/locale/。
 
 [locale.zh_MO]
-"cli.fatal" = "嚴重錯誤：${var:msg}"
-"cli.usage_hint" = "執行 `${var:cmd} --help` 以檢視用法"
-"cli.help_hint" = "執行 `qxeco --help` 以檢視用法"
+"cli.fatal" = "致命錯誤：${var:msg}"
+"cli.usage_hint" = "請執行 `${var:cmd} --help` 查看用法"
+"cli.help_hint" = "請執行 `qxeco --help` 查看用法"
 
-"server.started_bg" = "qxeco：伺服器已在後台啟動（pid：${var:pid}，config：${var:path}）"
+"server.started_bg" = "qxeco：已喺後台啟動服務（pid：${var:pid}，config：${var:path}）"
 
-"err.need_config_path" = "--config 需要一個路徑參數"
-"err.config_key_empty" = "--config-<key>：key 不可為空"
-"err.config_key_format" = "${var:arg} 應為 --config-<key>=<value> 格式"
-"err.need_address" = "--address 需要一個地址參數"
-"err.missing_arg" = "缺少參數 ${var:name}"
-"err.unknown_subcommand" = "未知的子指令 ${var:cmd}"
+"err.need_config_path" = "--config 需要路徑參數"
+"err.config_key_empty" = "--config-<key>：key 唔可以留空"
+"err.config_key_format" = "${var:arg} 要係 --config-<key>=<value> 格式"
+"err.need_address" = "--address 需要地址參數"
+"err.missing_arg" = "欠缺參數：${var:name}"
+"err.unknown_subcommand" = "未知子命令：${var:cmd}"
 
-"ctl.missing_subcommand" = "qxeco ctl：缺少子指令，執行 `qxeco --help` 以檢視用法"
-"ctl.need_json" = "raw 需要一個 JSON 參數"
-"ctl.raw_parse" = "raw JSON 解析失敗：${var:err}"
-"ctl.raw_missing_action" = "raw 缺少 action"
-"ctl.coin_need_sub" = "coin 需要一個子指令"
-"ctl.bind_need_sub" = "bind 需要一個子指令"
-"ctl.unknown_update_opt" = "未知的 update 選項 ${var:opt}"
-"ctl.amount_must_be_int" = "amount 必須為整數：${var:val}"
-"ctl.decimals_range" = "decimals 必須為 0-18"
+"ctl.missing_subcommand" = "qxeco ctl：欠缺子命令，請執行 `qxeco --help` 查看用法"
+"ctl.need_json" = "raw 需要 JSON 參數"
+"ctl.raw_parse" = "解析 raw JSON 失敗：${var:err}"
+"ctl.raw_missing_action" = "raw 欠缺 action"
+"ctl.coin_need_sub" = "coin 需要子命令"
+"ctl.bind_need_sub" = "bind 需要子命令"
+"ctl.unknown_update_opt" = "未知 update 選項：${var:opt}"
+"ctl.amount_must_be_int" = "amount 必須係整數：${var:val}"
+"ctl.decimals_range" = "decimals 要喺 0-18 之間"
 
-# ---- a.b.c 结构化错误码文案 ----
-"err.parse_error" = "请求解析失败: ${var:msg}"
-"err.invalid_request" = "非法请求: ${var:msg}"
-"err.method_not_found" = "未知方法: ${var:msg}"
-"err.invalid_params" = "参数非法: ${var:msg}"
-"err.api_version_unsupported" = "不支持的 api_version: ${var:version}"
-"err.invalid_operation" = "非法操作: ${var:msg}"
-"err.auth_failed" = "认证失败"
-"err.platform_id_required" = "缺少平台身份头 X-Platform-Id"
-"err.platform_id_invalid" = "X-Platform-Id 非法"
-"err.coin_not_found" = "货币不存在: ${var:id}"
-"err.coin_exists" = "货币已存在: ${var:id}"
-"err.coin_main_locked" = "主货币不可删除"
-"err.invalid_amount" = "金额非法: ${var:msg}"
-"err.wallet_not_found" = "钱包不存在: ${var:wallet_id}"
-"err.wallet_exists" = "钱包已存在: ${var:wallet_id}"
-"err.wallet_not_a_holder" = "平台 UID 不是钱包 ${var:wallet_id} 的持有者"
-"err.insufficient_balance" = "余额不足: 有 ${var:available}, 需要 ${var:required}"
-"err.transaction_not_found" = "流水不存在: ${var:id}"
-"err.invalid_cursor" = "游标非法: ${var:cursor}"
-"err.join_code_not_found" = "加入码不存在: ${var:code}"
-"err.join_code_expired" = "加入码已过期"
-"err.join_code_already_claimed" = "加入码已被响应: ${var:code}"
-"err.join_request_not_found" = "加入请求不存在"
-"err.join_identity_mismatch" = "加入码与平台 UID 不匹配"
-"err.storage_error" = "存储错误: ${var:msg}"
-"err.storage_backend_not_found" = "存储后端不存在: ${var:id}"
-"err.storage_config_invalid" = "存储配置非法: ${var:msg}"
-"err.bus_target_not_found" = "目标平台无在线连接: ${var:platform_id}"
-"err.internal_error" = "内部错误: ${var:msg}"
+"err.join_code_already_claimed" = "加入碼已有人回應：${var:code}"
+"err.join_request_not_found" = "加入請求唔存在"
+"err.join_identity_mismatch" = "加入碼同平台 UID 唔相符"
+"err.storage_error" = "儲存錯誤：${var:msg}"
+"err.storage_backend_not_found" = "儲存後端唔存在：${var:id}"
+"err.storage_config_invalid" = "儲存設定無效：${var:msg}"
+"err.bus_target_not_found" = "目標平台冇在線連線：${var:platform_id}"
+"err.internal_error" = "內部錯誤：${var:msg}"
+
+"err.parse_error" = "請求解析失敗"
+"err.invalid_request" = "非法請求"
+"err.method_not_found" = "未知方法"
+"err.invalid_params" = "參數無效"
+"err.api_version_unsupported" = "唔支援嘅 api_version"
+"err.invalid_operation" = "無效操作"
+"err.auth_failed" = "認證失敗"
+"err.platform_id_required" = "欠缺平台身份標頭 X-Platform-Id"
+"err.platform_id_invalid" = "X-Platform-Id 無效"
+"err.coin_not_found" = "貨幣唔存在"
+"err.coin_exists" = "貨幣已存在"
+"err.coin_main_locked" = "主貨幣唔可刪除"
+"err.invalid_amount" = "金額無效"
+"err.wallet_not_found" = "銀包唔存在"
+"err.wallet_exists" = "銀包已存在"
+"err.wallet_not_a_holder" = "平台 UID 唔係銀包 ${var:wallet_id} 嘅持有者"
+"err.insufficient_balance" = "餘額唔夠：有 ${var:available}，要 ${var:required}"
+"err.transaction_not_found" = "交易記錄唔存在"
+"err.invalid_cursor" = "游標無效"
+"err.join_code_not_found" = "加入碼唔存在"
+"err.join_code_expired" = "加入碼已過期"
+
+# ---- k=v 參數解析器嘅錯誤（k=v 重構時新增）----
+"err.kv_empty_key" = "k=v 參數入面有空鍵"
+"err.kv_bad_dot" = "唔可以用帶點嘅鍵 ${var:key}（${var:parent} 唔係對應 map 嘅欄位）"
+"err.kv_not_map" = "${var:key} 唔係對應 map 嘅欄位，用唔到帶點鍵"
+"err.kv_unknown_flag" = "未知選項 ${var:flag}；${var:hint}"
+"err.kv_unexpected_pos" = "非預期位置引數 ${var:val}，應為 ${var:want}"
+"err.kv_type" = "${var:key} 嘅值無效：應為 ${var:want}，實際係 ${var:val}"
+"err.kv_missing" = "欠缺必填欄位：${var:fields}  （例如 ${var:example}）"
+
+# ---- --help 全文（argv0 會被替換成執行檔名）----
+"help.all" = """
+${var:argv0} - 經濟系統服務（服務端 + 控制客戶端）
+
+用法：
+  ${var:argv0} --server [--config <路徑>] [--config-<鍵>=<值>...]   用前台模式啟動服務端
+  ${var:argv0} --start-server [--config <路徑>] [--config-<鍵>=<值>...]
+                                                              喺後台啟動服務端（孤兒進程）之後退出
+  ${var:argv0} --ctl [--address <addr>] <子命令> [參數...]     控制客戶端
+  ${var:argv0} <子命令> [參數...]                              等同 --ctl
+
+服務端參數（要即刻跟喺 --server/--start-server 後面）：
+  --config <路徑>            指定 config.json 路徑
+  --config-<鍵>=<值>         只喺今次啟動覆蓋設定，可以重複指定
+     例：--config-server.listeners=["127.0.0.1:12345"]
+         --config-server.listeners=["fd:3"]   （繼承已監聽嘅 fd，systemd socket 激活）
+         --config-auth.token=abc
+
+服務端控制：
+  --kill-server [<flag>]    有 flag：只停嗰個進程（搵唔到都算成功）
+                            無 flag：得一個就停；有多個就列清單；一個都無就顯示提示
+  --start-server [<flag>]   啟動時加個標記（<flag> 可以唔填，唔填就自動產生，格式唔會檢查）
+
+客戶端：
+  --address <addr>          連線地址，預設係 unix:/run/qxeco/control.sock
+    TCP：  127.0.0.1:12345
+    Unix： unix:/tmp/123456.sock  或者  unix:///tmp/123456.sock
+    Fd：   fd:3              重用已連線嘅 fd（直接喺上面行 WS）
+  --json                    （為咗相容而保留）JSON 固定輸出去 stdout
+  --no-human-fmt            閂咗人類可讀輸出（預設行 stderr）；用管道攞 JSON 時好使
+  輸出流：JSON→stdout（機器/管道），人類可讀→stderr（畀人睇）；兩樣可以同時有
+
+參數寫法（k=v 格式）：
+  所有參數都用 key=value 形式傳入，次序唔使理。
+  例子：${var:argv0} pay wallet_id=w1 to=w2 amount=100 coin=Star
+  巢狀（map）用點號：name.en_US=Star name.zh_MO=星
+  相容：有少數子命令都接受簡短位置引數
+       coin create <id> [symbol] [decimals]
+  必填欄位唔夠嗰陣，會一次過列出所有欠嘅欄位。
+
+子命令一覽：
+  coin list
+  coin get id=<id>
+  coin create id=<id> [symbol=<S>] [decimals=<N>] [name.en_US=<n>] [description.en_US=<d>]
+  coin set-main id=<id>
+  coin update id=<id> [symbol=<S>] [decimals=<N>]
+  coin delete id=<id>
+  balance wallet_id=<wid> [coin=<id>]
+  add wallet_id=<wid> amount=<n> [coin=<id>]
+  remove wallet_id=<wid> amount=<n> [coin=<id>]
+  pay wallet_id=<wid> to=<to> amount=<n> [coin=<id>]
+  tx wallet_id=<wid> [coin=<id>] [limit=<N>]
+  subscribe wallet_id=<wid> [event_types...]
+  unsubscribe wallet_id=<wid>
+  wallet create platform_uid=<puid> [wallet_id=<wid>] [is_default=true]
+  wallet list [platform_id=<pid>]
+  wallet default wallet_id=<wid> [platform_id=<pid>]
+  wallet remove [wallet_id=<wid>] [platform_id=<pid>]
+  wallet add platform_uid=<puid> [wallet_id=<wid>] [platform_id=<pid>]
+  wallet respond code=<code> platform_uid=<puid> wallet_id=<wid> [username=<U>] [nickname=<N>]
+  wallet holders wallet_id=<wid>
+  raw <json>                直接發送一條原始請求
+
+環境變數：
+  ECONOMY_CONFIG（預設設定路徑）, RUST_LOG
+"""

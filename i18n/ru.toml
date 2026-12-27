@@ -1,28 +1,103 @@
-# qxeco 框架文案 —— Русский (generic, ru)
-# 用通用 ru, 不再区分地区子标签。
-# Исходный файл: для перевода/компиляции .locale; во время выполнения не читается.
-# Скомпилируйте в ru.locale и поместите в <cwd>/locale/.
+# qxeco — тексты фреймворка, русский (ru)
+# Исходник: для перевода/компиляции, во время выполнения не читается.
+# Скомпилируйте в ru.locale и положите в <cwd>/locale/.
 
 [locale.ru]
-"cli.fatal" = "ошибка: ${var:msg}"
-"cli.usage_hint" = "Выполните `${var:cmd} --help` для справки"
-"cli.help_hint" = "Выполните `qxeco --help` для справки"
+"cli.fatal" = "Фатальная ошибка: ${var:msg}"
+"cli.usage_hint" = "Справка: `${var:cmd} --help`"
+"cli.help_hint" = "Справка: `qxeco --help`"
 
 "server.started_bg" = "qxeco: сервер запущен в фоне (pid: ${var:pid}, config: ${var:path})"
 
-"err.need_config_path" = "--config требует аргумент с путём"
+"err.need_config_path" = "--config требует аргумент-путь"
 "err.config_key_empty" = "--config-<key>: ключ не может быть пустым"
-"err.config_key_format" = "${var:arg} должно быть в формате --config-<key>=<value>"
-"err.need_address" = "--address требует аргумент с адресом"
-"err.missing_arg" = "отсутствует аргумент ${var:name}"
-"err.unknown_subcommand" = "неизвестная подкоманда ${var:cmd}"
+"err.config_key_format" = "${var:arg} должен иметь вид --config-<key>=<value>"
+"err.need_address" = "--address требует аргумент-адрес"
+"err.missing_arg" = "Не хватает аргумента: ${var:name}"
+"err.unknown_subcommand" = "Неизвестная подкоманда: ${var:cmd}"
 
-"ctl.missing_subcommand" = "qxeco ctl: отсутствует подкоманда, выполните `qxeco --help` для справки"
+"ctl.missing_subcommand" = "qxeco ctl: не хватает подкоманды, справка: `qxeco --help`"
 "ctl.need_json" = "raw требует аргумент JSON"
-"ctl.raw_parse" = "не удалось разобрать JSON для raw: ${var:err}"
-"ctl.raw_missing_action" = "в raw отсутствует action"
+"ctl.raw_parse" = "Не удалось разобрать JSON для raw: ${var:err}"
+"ctl.raw_missing_action" = "В raw отсутствует action"
 "ctl.coin_need_sub" = "coin требует подкоманду"
 "ctl.bind_need_sub" = "bind требует подкоманду"
-"ctl.unknown_update_opt" = "неизвестная опция update: ${var:opt}"
+"ctl.unknown_update_opt" = "Неизвестная опция update: ${var:opt}"
 "ctl.amount_must_be_int" = "amount должно быть целым числом: ${var:val}"
 "ctl.decimals_range" = "decimals должно быть в диапазоне 0-18"
+
+# ---- ошибки парсера аргументов k=v (добавлено при рефакторинге k=v) ----
+"err.kv_empty_key" = "пустой ключ в аргументе k=v"
+"err.kv_bad_dot" = "составной ключ ${var:key} недопустим (${var:parent} не является полем-картой)"
+"err.kv_not_map" = "${var:key} не является полем-картой, составной ключ использовать нельзя"
+"err.kv_unknown_flag" = "неизвестная опция ${var:flag}; ${var:hint}"
+"err.kv_unexpected_pos" = "неожиданное позиционное значение ${var:val}, ожидалось: ${var:want}"
+"err.kv_type" = "недопустимое значение ${var:key}: ожидалось ${var:want}, получено ${var:val}"
+"err.kv_missing" = "не хватает обязательных полей: ${var:fields}  (например: ${var:example})"
+
+# ---- полный текст --help (argv0 заменяется именем исполняемого файла) ----
+"help.all" = """
+${var:argv0} — сервис экономической системы (сервер + клиент управления)
+
+Использование:
+  ${var:argv0} --server [--config <путь>] [--config-<ключ>=<значение>...]   запуск сервера в foreground
+  ${var:argv0} --start-server [--config <путь>] [--config-<ключ>=<значение>...]
+                                                              запуск сервера в фоне (процесс-сирота) и выход
+  ${var:argv0} --ctl [--address <addr>] <подкоманда> [аргументы...]  клиент управления
+  ${var:argv0} <подкоманда> [аргументы...]                     то же, что и --ctl
+
+Аргументы сервера (пишутся сразу после --server/--start-server):
+  --config <путь>            путь к config.json
+  --config-<ключ>=<значение>  разово переопределить настройку при запуске, можно повторять
+     пример: --config-server.listeners=["127.0.0.1:12345"]
+             --config-server.listeners=["fd:3"]   (наследовать уже слушаемый fd, socket-активация systemd)
+             --config-auth.token=abc
+
+Управление сервером:
+  --kill-server [<flag>]    с flag — остановить только этот процесс (нет такого — тоже успех)
+                            без flag: один — остановить, несколько — список, ноль — подсказка
+  --start-server [<flag>]   пометить запуск флагом (<flag> можно не указывать, тогда он сгенерируется; формат не проверяется)
+
+Клиент:
+  --address <addr>          адрес подключения, по умолчанию unix:/run/qxeco/control.sock
+    TCP:  127.0.0.1:12345
+    Unix: unix:/tmp/123456.sock  или  unix:///tmp/123456.sock
+    Fd:   fd:3              переиспользовать уже открытый fd (сразу запустить WS на нём)
+  --json                    (для совместимости) JSON всегда в stdout
+  --no-human-fmt            отключить человекочитаемый вывод (по умолчанию в stderr); удобно для пайпов с JSON
+  Потоки: JSON→stdout (машина/пайп), человекочитаемый→stderr (для глаз); могут быть одновременно
+
+Формат аргументов (k=v):
+  Все аргументы передаются в виде key=value, порядок не имеет значения.
+  Пример: ${var:argv0} pay wallet_id=w1 to=w2 amount=100 coin=Star
+  Вложенность (карта) через точку: name.en_US=Star name.zh_CN=星
+  Совместимость: несколько команд также принимают короткие позиционные аргументы
+       coin create <id> [symbol] [decimals]
+  При нехватке обязательных полей все недостающие перечисляются сразу.
+
+Подкоманды:
+  coin list
+  coin get id=<id>
+  coin create id=<id> [symbol=<S>] [decimals=<N>] [name.en_US=<n>] [description.en_US=<d>]
+  coin set-main id=<id>
+  coin update id=<id> [symbol=<S>] [decimals=<N>]
+  coin delete id=<id>
+  balance wallet_id=<wid> [coin=<id>]
+  add wallet_id=<wid> amount=<n> [coin=<id>]
+  remove wallet_id=<wid> amount=<n> [coin=<id>]
+  pay wallet_id=<wid> to=<to> amount=<n> [coin=<id>]
+  tx wallet_id=<wid> [coin=<id>] [limit=<N>]
+  subscribe wallet_id=<wid> [event_types...]
+  unsubscribe wallet_id=<wid>
+  wallet create platform_uid=<puid> [wallet_id=<wid>] [is_default=true]
+  wallet list [platform_id=<pid>]
+  wallet default wallet_id=<wid> [platform_id=<pid>]
+  wallet remove [wallet_id=<wid>] [platform_id=<pid>]
+  wallet add platform_uid=<puid> [wallet_id=<wid>] [platform_id=<pid>]
+  wallet respond code=<code> platform_uid=<puid> wallet_id=<wid> [username=<U>] [nickname=<N>]
+  wallet holders wallet_id=<wid>
+  raw <json>                отправка одного сырого запроса
+
+Переменные окружения:
+  ECONOMY_CONFIG(путь к конфигу по умолчанию), RUST_LOG
+"""

@@ -1,5 +1,5 @@
-# qxeco 框架文案 —— العربية (ar_SA)
-# ملف مصدر: للترجمة/ترجمة إلى .locale؛ لا يُقرأ وقت التشغيل.
+# qxeco — نصوص الإطار، العربية (ar_SA)
+# ملف مصدر: للترجمة/الترجمة إلى .locale؛ لا يُقرأ وقت التشغيل.
 # ص ₹ إلى ar_SA.locale ثم ضعه في <cwd>/locale/.
 
 [locale.ar_SA]
@@ -25,3 +25,81 @@
 "ctl.unknown_update_opt" = "خيار update غير معروف: ${var:opt}"
 "ctl.amount_must_be_int" = "يجب أن يكون amount عددًا صحيحًا: ${var:val}"
 "ctl.decimals_range" = "يجب أن يكون decimals في النطاق 0-18"
+
+# ---- أخطاء محلل الوسائط k=v (أُضيفت في إعادة بناء k=v) ----
+"err.kv_empty_key" = "مفتاح فارغ في وسيط k=v"
+"err.kv_bad_dot" = "المفتاح المنقّط ${var:key} غير مسموح (${var:parent} ليس حقل خريطة)"
+"err.kv_not_map" = "${var:key} ليس حقل خريطة، لا يمكن استخدام مفتاح منقّط"
+"err.kv_unknown_flag" = "خيار غير معروف ${var:flag}؛ ${var:hint}"
+"err.kv_unexpected_pos" = "قيمة موضعية غير متوقعة ${var:val}، المتوقع: ${var:want}"
+"err.kv_type" = "قيمة غير صالحة لـ ${var:key}: المتوقع ${var:want}، والموجود ${var:val}"
+"err.kv_missing" = "حقول مطلوبة مفقودة: ${var:fields}  (مثال: ${var:example})"
+
+# ---- نص --help الكامل (يستبدل argv0 باسم الملف التنفيذي) ----
+# ملاحظة: أوامر CLI وأسماء الحقول تُبقى بالإنجليزية (LTR) ب intentionally لضمان قابلية القراءة في الطرفية،
+#         بينما النصوص التوضيحية بالعربية.
+"help.all" = """
+${var:argv0} - خدمة نظام الاقتصاد (الخادم + عميل التحكم)
+
+الاستخدام:
+  ${var:argv0} --server [--config <path>] [--config-<key>=<value>...]   تشغيل الخادم في الواجهة الأمامية
+  ${var:argv0} --start-server [--config <path>] [--config-<key>=<value>...]
+                                                              تشغيل الخادم في الخلفية (عملية يتيمة) ثم الخروج
+  ${var:argv0} --ctl [--address <addr>] <subcommand> [args...] عميل التحكم
+  ${var:argv0} <subcommand> [args...]                         مطابق لـ --ctl
+
+وسائط الخادم (تُكتب مباشرة بعد --server/--start-server):
+  --config <path>            تحديد مسار config.json
+  --config-<key>=<value>    تجاوز إعداد لمرة واحدة عند التشغيل، قابل للتكرار
+     مثال: --config-server.listeners=["127.0.0.1:12345"]
+           --config-server.listeners=["fd:3"]   (وراثة fd مستمع مسبقًا، تفعيل المقبس من systemd)
+           --config-auth.token=abc
+
+التحكم بالخادم:
+  --kill-server [<flag>]    مع flag: إيقاف تلك العملية فقط (نجاح حتى لو لم تكن موجودة)
+                            بدون flag: واحدة → إيقاف؛ عدة → قائمة؛ صفر → توجيه
+  --start-server [<flag>]   وسم التشغيل بعلامة (<flag> اختياري ويُولّد تلقائيًا إن حُذف؛ الصيغة غير مُتحقَّق منها)
+
+العميل:
+  --address <addr>          عنوان الاتصال، الافتراضي unix:/run/qxeco/control.sock
+    TCP:  127.0.0.1:12345
+    Unix: unix:/tmp/123456.sock  أو  unix:///tmp/123456.sock
+    Fd:   fd:3             إعادة استخدام fd موصول مسبقًا (تشغيل WS فوقه مباشرة)
+  --json                    (للتوافق) إخراج JSON دائمًا إلى stdout
+  --no-human-fmt            تعطيل المخرج المقروء بشريًا (stderr افتراضيًا)؛ مفيد عند تمرير JSON عبر الأنابيب
+  التدفقات: JSON→stdout (آلة/أنبوب)، مقروء بشريًا→stderr (للعين)؛ يمكن أن يتواجدا معًا
+
+صيغة الوسائط (k=v):
+  تُمرَّر كل الوسائط بصيغة key=value، والترتيب غير مهم.
+  مثال: ${var:argv0} pay wallet_id=w1 to=w2 amount=100 coin=Star
+  التداخل (خريطة) بنقطة: name.en_US=Star name.zh_CN=星
+  توافق: بعض الأوامر تقبل أيضًا وسائط موضعية قصيرة
+       coin create <id> [symbol] [decimals]
+  عند نقص الحقول المطلوبة، تُدرَج كلها دفعة واحدة.
+
+الأوامر الفرعية:
+  coin list
+  coin get id=<id>
+  coin create id=<id> [symbol=<S>] [decimals=<N>] [name.en_US=<n>] [description.en_US=<d>]
+  coin set-main id=<id>
+  coin update id=<id> [symbol=<S>] [decimals=<N>]
+  coin delete id=<id>
+  balance wallet_id=<wid> [coin=<id>]
+  add wallet_id=<wid> amount=<n> [coin=<id>]
+  remove wallet_id=<wid> amount=<n> [coin=<id>]
+  pay wallet_id=<wid> to=<to> amount=<n> [coin=<id>]
+  tx wallet_id=<wid> [coin=<id>] [limit=<N>]
+  subscribe wallet_id=<wid> [event_types...]
+  unsubscribe wallet_id=<wid>
+  wallet create platform_uid=<puid> [wallet_id=<wid>] [is_default=true]
+  wallet list [platform_id=<pid>]
+  wallet default wallet_id=<wid> [platform_id=<pid>]
+  wallet remove [wallet_id=<wid>] [platform_id=<pid>]
+  wallet add platform_uid=<puid> [wallet_id=<wid>] [platform_id=<pid>]
+  wallet respond code=<code> platform_uid=<puid> wallet_id=<wid> [username=<U>] [nickname=<N>]
+  wallet holders wallet_id=<wid>
+  raw <json>                إرسال طلب خام واحد
+
+متغيرات البيئة:
+  ECONOMY_CONFIG(مسار الإعداد الافتراضي), RUST_LOG
+"""

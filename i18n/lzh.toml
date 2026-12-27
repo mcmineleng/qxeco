@@ -1,58 +1,133 @@
-# qxeco 框架文案 —— 文言 (lzh) 〔彩蛋〕
-# 源檔：供翻譯/編譯 .locale 使用，執行期不讀。編譯成 lzh.locale 放到 <cwd>/locale/。
-# 此為彩蛋，以文言譯 CLI 提示；非嚴肅本地化，用字從雅、不逐字硬譯。
+# qxeco 框架文案 —— 文言 (lzh)
+# 源文件: 翻译/编译 .locale 用, 运行期不读。编译成 lzh.locale 放到 <cwd>/locale/。
 
 [locale.lzh]
-"cli.fatal" = "嗚呼危矣：${var:msg}"
-"cli.usage_hint" = "欲知其用法，請行之 `${var:cmd} --help`"
-"cli.help_hint" = "欲知其用法，請行之 `qxeco --help`"
+"cli.fatal" = "致命之謬：${var:msg}"
+"cli.usage_hint" = "請運行 `${var:cmd} --help` 以觀用法"
+"cli.help_hint" = "請運行 `qxeco --help` 以觀用法"
 
-"server.started_bg" = "qxeco：伺服已隱於後（pid：${var:pid}，config：${var:path}）"
+"server.started_bg" = "qxeco：已潛行啟服（pid：${var:pid}，config：${var:path}）"
 
-"err.need_config_path" = "--config 須與一路徑"
-"err.config_key_empty" = "--config-<key>：key 不可虛"
-"err.config_key_format" = "${var:arg} 當作 --config-<key>=<value> 之式"
-"err.need_address" = "--address 須與一地址"
-"err.missing_arg" = "闕 ${var:name} 之參數"
-"err.unknown_subcommand" = "所未聞之子令：${var:cmd}"
+"err.need_config_path" = "--config 須予路徑"
+"err.config_key_empty" = "--config-<key>：鍵不可空"
+"err.config_key_format" = "${var:arg} 當為 --config-<key>=<value> 之式"
+"err.need_address" = "--address 須予地址"
+"err.missing_arg" = "闕參：${var:name}"
+"err.unknown_subcommand" = "未有之子命令：${var:cmd}"
 
-"ctl.missing_subcommand" = "qxeco ctl：闕子令，請行之 `qxeco --help` 以觀其用法"
-"ctl.need_json" = "raw 須與一 JSON"
-"ctl.raw_parse" = "raw 之 JSON 解析弗成：${var:err}"
+"ctl.missing_subcommand" = "qxeco ctl：子命令闕如，請運行 `qxeco --help` 以觀用法"
+"ctl.need_json" = "raw 須予 JSON"
+"ctl.raw_parse" = "析 raw JSON 弗成：${var:err}"
 "ctl.raw_missing_action" = "raw 闕 action"
-"ctl.coin_need_sub" = "coin 須有一子令"
-"ctl.bind_need_sub" = "bind 須有一子令"
-"ctl.unknown_update_opt" = "所未聞之 update 選項：${var:opt}"
-"ctl.amount_must_be_int" = "amount 須為整數：${var:val}"
-"ctl.decimals_range" = "decimals 當在 0 至 18 之間"
+"ctl.coin_need_sub" = "coin 須子命令"
+"ctl.bind_need_sub" = "bind 須子命令"
+"ctl.unknown_update_opt" = "未有之 update 選項：${var:opt}"
+"ctl.amount_must_be_int" = "amount 當為整數：${var:val}"
+"ctl.decimals_range" = "decimals 當在 0-18 之間"
 
-# ---- a.b.c 结构化错误码文案 ----
-"err.parse_error" = "请求解析失败: ${var:msg}"
-"err.invalid_request" = "非法请求: ${var:msg}"
-"err.method_not_found" = "未知方法: ${var:msg}"
-"err.invalid_params" = "参数非法: ${var:msg}"
-"err.api_version_unsupported" = "不支持的 api_version: ${var:version}"
-"err.invalid_operation" = "非法操作: ${var:msg}"
-"err.auth_failed" = "认证失败"
-"err.platform_id_required" = "缺少平台身份头 X-Platform-Id"
-"err.platform_id_invalid" = "X-Platform-Id 非法"
-"err.coin_not_found" = "货币不存在: ${var:id}"
-"err.coin_exists" = "货币已存在: ${var:id}"
-"err.coin_main_locked" = "主货币不可删除"
-"err.invalid_amount" = "金额非法: ${var:msg}"
-"err.wallet_not_found" = "钱包不存在: ${var:wallet_id}"
-"err.wallet_exists" = "钱包已存在: ${var:wallet_id}"
-"err.wallet_not_a_holder" = "平台 UID 不是钱包 ${var:wallet_id} 的持有者"
-"err.insufficient_balance" = "余额不足: 有 ${var:available}, 需要 ${var:required}"
-"err.transaction_not_found" = "流水不存在: ${var:id}"
-"err.invalid_cursor" = "游标非法: ${var:cursor}"
-"err.join_code_not_found" = "加入码不存在: ${var:code}"
-"err.join_code_expired" = "加入码已过期"
-"err.join_code_already_claimed" = "加入码已被响应: ${var:code}"
-"err.join_request_not_found" = "加入请求不存在"
-"err.join_identity_mismatch" = "加入码与平台 UID 不匹配"
-"err.storage_error" = "存储错误: ${var:msg}"
-"err.storage_backend_not_found" = "存储后端不存在: ${var:id}"
-"err.storage_config_invalid" = "存储配置非法: ${var:msg}"
-"err.bus_target_not_found" = "目标平台无在线连接: ${var:platform_id}"
-"err.internal_error" = "内部错误: ${var:msg}"
+"err.join_code_already_claimed" = "加入之碼已有人應：${var:code}"
+"err.join_request_not_found" = "無此加入之請"
+"err.join_identity_mismatch" = "加入碼與平台 UID 不合"
+"err.storage_error" = "貯存之謬：${var:msg}"
+"err.storage_backend_not_found" = "無此貯存之器：${var:id}"
+"err.storage_config_invalid" = "貯存之設無效：${var:msg}"
+"err.bus_target_not_found" = "目標平台無在線之連：${var:platform_id}"
+"err.internal_error" = "內在之謬：${var:msg}"
+
+"err.parse_error" = "析請弗成"
+"err.invalid_request" = "非禮之請"
+"err.method_not_found" = "未有之法"
+"err.invalid_params" = "參弗合法"
+"err.api_version_unsupported" = "弗支持之 api_version"
+"err.invalid_operation" = "非禮之舉"
+"err.auth_failed" = "認證弗成"
+"err.platform_id_required" = "闕平台身份之頭 X-Platform-Id"
+"err.platform_id_invalid" = "X-Platform-Id 弗合法"
+"err.coin_not_found" = "無此幣"
+"err.coin_exists" = "幣已有"
+"err.coin_main_locked" = "主幣弗可刪"
+"err.invalid_amount" = "額弗合法"
+"err.wallet_not_found" = "無此錢囊"
+"err.wallet_exists" = "錢囊已有"
+"err.wallet_not_a_holder" = "平台 UID 非錢囊 ${var:wallet_id} 之持者"
+"err.insufficient_balance" = "餘不足：有 ${var:available}，須 ${var:required}"
+"err.transaction_not_found" = "無此流水"
+"err.invalid_cursor" = "遊標弗合法"
+"err.join_code_not_found" = "無此加入碼"
+"err.join_code_expired" = "加入碼已過期"
+
+# ---- k=v 析參之謬（k=v 重構時新增）----
+"err.kv_empty_key" = "k=v 之參有空鍵"
+"err.kv_bad_dot" = "弗許用帶點之鍵 ${var:key}（${var:parent} 非 map 之欄）"
+"err.kv_not_map" = "${var:key} 非 map 之欄，弗得用帶點之鍵"
+"err.kv_unknown_flag" = "未有之選項 ${var:flag}；${var:hint}"
+"err.kv_unexpected_pos" = "非預期之位置引 ${var:val}，當為 ${var:want}"
+"err.kv_type" = "${var:key} 之值無效：當為 ${var:want}，實為 ${var:val}"
+"err.kv_missing" = "闕必填之欄：${var:fields}  （譬若 ${var:example}）"
+
+# ---- --help 全文（argv0 將易為執行檔之名）----
+"help.all" = """
+${var:argv0} - 經濟系統之服務（服務端 + 制御客戶端）
+
+用法：
+  ${var:argv0} --server [--config <路徑>] [--config-<鍵>=<值>...]   前台啟服務端
+  ${var:argv0} --start-server [--config <路徑>] [--config-<鍵>=<值>...]
+                                                              後台啟服務端（孤兒行程）而退
+  ${var:argv0} --ctl [--address <addr>] <子命令> [參數...]     制御客戶端
+  ${var:argv0} <子命令> [參數...]                              同 --ctl
+
+服務端之參（須緊隨 --server/--start-server 之後）：
+  --config <路徑>            指 config.json 之路徑
+  --config-<鍵>=<值>         惟此次啟服時覆蓋設定，可屢用
+     例：--config-server.listeners=["127.0.0.1:12345"]
+         --config-server.listeners=["fd:3"]   （承已聽之 fd，systemd socket 激活）
+         --config-auth.token=abc
+
+服務端之制：
+  --kill-server [<flag>]    有 flag：惟止此一程（弗得亦視為成）
+                            無 flag：惟一則止；眾多則列之；無則示警
+  --start-server [<flag>]   啟時加一標記（<flag> 可不填，不填則自生，弗校其式）
+
+客戶端：
+  --address <addr>          連線之址，預設 unix:/run/qxeco/control.sock
+    TCP：  127.0.0.1:12345
+    Unix： unix:/tmp/123456.sock  或  unix:///tmp/123456.sock
+    Fd：   fd:3              用已連之 fd（其上徑行 WS）
+  --json                    （為相容而存）JSON 恆出於 stdout
+  --no-human-fmt            閉人讀之出（預設行 stderr）；以管道取 JSON 時常用
+  輸出之流：JSON→stdout（機器/管道），人讀→stderr（人目）；二者可並存
+
+參數之式（k=v）：
+  諸參皆以 key=value 傳之，次序弗論。
+  例：${var:argv0} pay wallet_id=w1 to=w2 amount=100 coin=Star
+  巢狀（map）以點號：name.en_US=Star name.lzh=星
+  兼容：少數子命令亦納簡短位置之參
+       coin create <id> [symbol] [decimals]
+  必填之闕，則一併列舉之。
+
+子命令一覽：
+  coin list
+  coin get id=<id>
+  coin create id=<id> [symbol=<S>] [decimals=<N>] [name.en_US=<n>] [description.en_US=<d>]
+  coin set-main id=<id>
+  coin update id=<id> [symbol=<S>] [decimals=<N>]
+  coin delete id=<id>
+  balance wallet_id=<wid> [coin=<id>]
+  add wallet_id=<wid> amount=<n> [coin=<id>]
+  remove wallet_id=<wid> amount=<n> [coin=<id>]
+  pay wallet_id=<wid> to=<to> amount=<n> [coin=<id>]
+  tx wallet_id=<wid> [coin=<id>] [limit=<N>]
+  subscribe wallet_id=<wid> [event_types...]
+  unsubscribe wallet_id=<wid>
+  wallet create platform_uid=<puid> [wallet_id=<wid>] [is_default=true]
+  wallet list [platform_id=<pid>]
+  wallet default wallet_id=<wid> [platform_id=<pid>]
+  wallet remove [wallet_id=<wid>] [platform_id=<pid>]
+  wallet add platform_uid=<puid> [wallet_id=<wid>] [platform_id=<pid>]
+  wallet respond code=<code> platform_uid=<puid> wallet_id=<wid> [username=<U>] [nickname=<N>]
+  wallet holders wallet_id=<wid>
+  raw <json>                徑發一原始之請
+
+環境變數：
+  ECONOMY_CONFIG（預設設定路徑）, RUST_LOG
+"""

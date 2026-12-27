@@ -1,13 +1,11 @@
-# qxeco 框架文案 —— Português (Macau) (pt_MO)
-# Ficheiro fonte: para tradução/compilação .locale; não lido em tempo de execução.
+# qxeco — textos da framework, português (pt_MO)
+# Ficheiro fonte: para traduzir/compilar, não lido durante a execução.
 # Compilar para pt_MO.locale e colocar em <cwd>/locale/.
-# Português de Macau: base europeia com algum léxico local (ex. "servidor", "parâmetro",
-# "segundo plano", "subcomando", "número inteiro").
 
 [locale.pt_MO]
-"cli.fatal" = "fatal: ${var:msg}"
-"cli.usage_hint" = "Execute `${var:cmd} --help` para a utilização"
-"cli.help_hint" = "Execute `qxeco --help` para a utilização"
+"cli.fatal" = "Erro fatal: ${var:msg}"
+"cli.usage_hint" = "Consulte a ajuda: `${var:cmd} --help`"
+"cli.help_hint" = "Consulte a ajuda: `qxeco --help`"
 
 "server.started_bg" = "qxeco: servidor iniciado em segundo plano (pid: ${var:pid}, config: ${var:path})"
 
@@ -15,15 +13,91 @@
 "err.config_key_empty" = "--config-<key>: a chave não pode estar vazia"
 "err.config_key_format" = "${var:arg} deve ter o formato --config-<key>=<value>"
 "err.need_address" = "--address requer um argumento de endereço"
-"err.missing_arg" = "argumento em falta ${var:name}"
-"err.unknown_subcommand" = "subcomando desconhecido ${var:cmd}"
+"err.missing_arg" = "Argumento em falta: ${var:name}"
+"err.unknown_subcommand" = "Subcomando desconhecido: ${var:cmd}"
 
-"ctl.missing_subcommand" = "qxeco ctl: falta o subcomando; execute `qxeco --help` para a utilização"
+"ctl.missing_subcommand" = "qxeco ctl: falta o subcomando, ajuda: `qxeco --help`"
 "ctl.need_json" = "raw requer um argumento JSON"
-"ctl.raw_parse" = "falha na análise JSON de raw: ${var:err}"
+"ctl.raw_parse" = "Falha ao analisar o JSON de raw: ${var:err}"
 "ctl.raw_missing_action" = "raw sem action"
 "ctl.coin_need_sub" = "coin requer um subcomando"
 "ctl.bind_need_sub" = "bind requer um subcomando"
-"ctl.unknown_update_opt" = "opção de update desconhecida: ${var:opt}"
+"ctl.unknown_update_opt" = "Opção de update desconhecida: ${var:opt}"
 "ctl.amount_must_be_int" = "amount deve ser um número inteiro: ${var:val}"
 "ctl.decimals_range" = "decimals deve estar entre 0 e 18"
+
+# ---- erros do analisador de argumentos k=v (adicionados no refactor k=v) ----
+"err.kv_empty_key" = "chave vazia no argumento k=v"
+"err.kv_bad_dot" = "chave com ponto ${var:key} não permitida (${var:parent} não é um campo do tipo mapa)"
+"err.kv_not_map" = "${var:key} não é um campo do tipo mapa, não é possível usar chave com ponto"
+"err.kv_unknown_flag" = "opção desconhecida ${var:flag}; ${var:hint}"
+"err.kv_unexpected_pos" = "valor posicional inesperado ${var:val}, esperado: ${var:want}"
+"err.kv_type" = "valor inválido para ${var:key}: esperado ${var:want}, obtido ${var:val}"
+"err.kv_missing" = "campos obrigatórios em falta: ${var:fields}  (ex.: ${var:example})"
+
+# ---- texto completo de --help (argv0 é substituído pelo nome do executável) ----
+"help.all" = """
+${var:argv0} - Serviço do sistema económico (servidor + cliente de controlo)
+
+Utilização:
+  ${var:argv0} --server [--config <caminho>] [--config-<chave>=<valor>...]   iniciar o servidor em primeiro plano
+  ${var:argv0} --start-server [--config <caminho>] [--config-<chave>=<valor>...]
+                                                              iniciar o servidor em segundo plano (processo órfão) e sair
+  ${var:argv0} --ctl [--address <addr>] <subcomando> [argumentos...] cliente de controlo
+  ${var:argv0} <subcomando> [argumentos...]                   equivalente a --ctl
+
+Argumentos do servidor (devem seguir imediatamente --server/--start-server):
+  --config <caminho>         caminho de config.json
+  --config-<chave>=<valor>  substituir uma definição apenas neste arranque, repetível
+     ex.: --config-server.listeners=["127.0.0.1:12345"]
+          --config-server.listeners=["fd:3"]   (herdar um fd já à escuta, ativação por socket do systemd)
+          --config-auth.token=abc
+
+Controlo do servidor:
+  --kill-server [<flag>]    com flag: para apenas esse processo (êxito mesmo que não exista)
+                            sem flag: um → parar; vários → listar; nenhum → aviso
+  --start-server [<flag>]   assinalar o arranque com uma flag (<flag> opcional, gerada se faltar; formato não validado)
+
+Cliente:
+  --address <addr>          endereço de ligação, predefinição unix:/run/qxeco/control.sock
+    TCP:  127.0.0.1:12345
+    Unix: unix:/tmp/123456.sock  ou  unix:///tmp/123456.sock
+    Fd:   fd:3             reutilizar um fd já ligado (iniciar WS diretamente sobre ele)
+  --json                    (mantido por compatibilidade) JSON sempre no stdout
+  --no-human-fmt            desativar a saída legível (stderr por predefinição); útil para pipes com JSON
+  Fluxos: JSON→stdout (máquina/pipe), legível→stderr (para leitura humana); podem coexistir
+
+Formato de argumentos (k=v):
+  Todos os argumentos são passados como key=value, a ordem é irrelevante.
+  Exemplo: ${var:argv0} pay wallet_id=w1 to=w2 amount=100 coin=Star
+  Nível aninhado (mapa) com ponto: name.en_US=Star name.zh_CN=星
+  Compatibilidade: alguns comandos também aceitam argumentos posicionais curtos
+       coin create <id> [symbol] [decimals]
+  Se faltarem campos obrigatórios, todos são listados de uma vez.
+
+Subcomandos:
+  coin list
+  coin get id=<id>
+  coin create id=<id> [symbol=<S>] [decimals=<N>] [name.en_US=<n>] [description.en_US=<d>]
+  coin set-main id=<id>
+  coin update id=<id> [symbol=<S>] [decimals=<N>]
+  coin delete id=<id>
+  balance wallet_id=<wid> [coin=<id>]
+  add wallet_id=<wid> amount=<n> [coin=<id>]
+  remove wallet_id=<wid> amount=<n> [coin=<id>]
+  pay wallet_id=<wid> to=<to> amount=<n> [coin=<id>]
+  tx wallet_id=<wid> [coin=<id>] [limit=<N>]
+  subscribe wallet_id=<wid> [event_types...]
+  unsubscribe wallet_id=<wid>
+  wallet create platform_uid=<puid> [wallet_id=<wid>] [is_default=true]
+  wallet list [platform_id=<pid>]
+  wallet default wallet_id=<wid> [platform_id=<pid>]
+  wallet remove [wallet_id=<wid>] [platform_id=<pid>]
+  wallet add platform_uid=<puid> [wallet_id=<wid>] [platform_id=<pid>]
+  wallet respond code=<code> platform_uid=<puid> wallet_id=<wid> [username=<U>] [nickname=<N>]
+  wallet holders wallet_id=<wid>
+  raw <json>                enviar um pedido bruto
+
+Variáveis de ambiente:
+  ECONOMY_CONFIG(caminho de configuração predefinido), RUST_LOG
+"""

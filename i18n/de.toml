@@ -1,27 +1,103 @@
-# qxeco 框架文案 —— Deutsch (de)
-# Quelldatei: zum Übersetzen/Kompilieren nach .locale; zur Laufzeit nicht gelesen.
-# Nach de.locale kompilieren und unter <cwd>/locale/ ablegen.
+# qxeco — Framework-Texte, Deutsch (de)
+# Quelldatei: zum Übersetzen/Kompilieren, zur Laufzeit nicht gelesen.
+# Als de.locale kompilieren und nach <cwd>/locale/ legen.
 
 [locale.de]
-"cli.fatal" = "fatal: ${var:msg}"
-"cli.usage_hint" = "Für die Verwendung `${var:cmd} --help` ausführen"
-"cli.help_hint" = "Für die Verwendung `qxeco --help` ausführen"
+"cli.fatal" = "Schwerwiegender Fehler: ${var:msg}"
+"cli.usage_hint" = "Hilfe mit `${var:cmd} --help` anzeigen"
+"cli.help_hint" = "Hilfe mit `qxeco --help` anzeigen"
 
-"server.started_bg" = "qxeco: Server wurde im Hintergrund gestartet (pid: ${var:pid}, config: ${var:path})"
+"server.started_bg" = "qxeco: Server im Hintergrund gestartet (pid: ${var:pid}, config: ${var:path})"
 
 "err.need_config_path" = "--config benötigt ein Pfad-Argument"
 "err.config_key_empty" = "--config-<key>: Schlüssel darf nicht leer sein"
-"err.config_key_format" = "${var:arg} sollte das Format --config-<key>=<value> haben"
+"err.config_key_format" = "${var:arg} muss die Form --config-<key>=<value> haben"
 "err.need_address" = "--address benötigt ein Adress-Argument"
-"err.missing_arg" = "fehlendes Argument ${var:name}"
-"err.unknown_subcommand" = "unbekannter Unterbefehl ${var:cmd}"
+"err.missing_arg" = "Fehlendes Argument: ${var:name}"
+"err.unknown_subcommand" = "Unbekannter Unterbefehl: ${var:cmd}"
 
-"ctl.missing_subcommand" = "qxeco ctl: Unterbefehl fehlt, für die Verwendung `qxeco --help` ausführen"
+"ctl.missing_subcommand" = "qxeco ctl: Unterbefehl fehlt, Hilfe mit `qxeco --help`"
 "ctl.need_json" = "raw benötigt ein JSON-Argument"
-"ctl.raw_parse" = "JSON-Parsing für raw fehlgeschlagen: ${var:err}"
-"ctl.raw_missing_action" = "raw fehlt action"
+"ctl.raw_parse" = "JSON für raw konnte nicht gelesen werden: ${var:err}"
+"ctl.raw_missing_action" = "raw ohne action"
 "ctl.coin_need_sub" = "coin benötigt einen Unterbefehl"
 "ctl.bind_need_sub" = "bind benötigt einen Unterbefehl"
-"ctl.unknown_update_opt" = "unbekannte update-Option ${var:opt}"
+"ctl.unknown_update_opt" = "Unbekannte update-Option ${var:opt}"
 "ctl.amount_must_be_int" = "amount muss eine ganze Zahl sein: ${var:val}"
 "ctl.decimals_range" = "decimals muss zwischen 0 und 18 liegen"
+
+# ---- Fehler des k=v-Argumentparser (beim k=v-Refactoring hinzugefügt) ----
+"err.kv_empty_key" = "leerer Schlüssel in k=v-Argument"
+"err.kv_bad_dot" = "Punktschlüssel ${var:key} nicht zulässig (${var:parent} ist kein Map-Feld)"
+"err.kv_not_map" = "${var:key} ist kein Map-Feld, Punktschlüssel nicht möglich"
+"err.kv_unknown_flag" = "unbekannte Option ${var:flag}; ${var:hint}"
+"err.kv_unexpected_pos" = "unerwarteter Positionswert ${var:val}, erwartet: ${var:want}"
+"err.kv_type" = "ungültiger Wert für ${var:key}: erwartet ${var:want}, erhalten ${var:val}"
+"err.kv_missing" = "fehlende Pflichtfelder: ${var:fields}  (z. B. ${var:example})"
+
+# ---- vollständiger --help-Text (argv0 wird durch den Programmnamen ersetzt) ----
+"help.all" = """
+${var:argv0} - Wirtschaftssystem-Dienst (Server + Steuerclient)
+
+Aufruf:
+  ${var:argv0} --server [--config <Pfad>] [--config-<Schlüssel>=<Wert>...]   Server im Vordergrund starten
+  ${var:argv0} --start-server [--config <Pfad>] [--config-<Schlüssel>=<Wert>...]
+                                                              Server im Hintergrund starten (verwaister Prozess) und beenden
+  ${var:argv0} --ctl [--address <addr>] <Unterbefehl> [Argumente...]  Steuerclient
+  ${var:argv0} <Unterbefehl> [Argumente...]                     entspricht --ctl
+
+Server-Argumente (müssen direkt auf --server/--start-server folgen):
+  --config <Pfad>            Pfad zu config.json angeben
+  --config-<Schlüssel>=<Wert>  Einstellung nur für diesen Start überschreiben, mehrfach möglich
+     z. B.: --config-server.listeners=["127.0.0.1:12345"]
+            --config-server.listeners=["fd:3"]   (bereits gehörten fd übernehmen, systemd-Socket-Aktivierung)
+            --config-auth.token=abc
+
+Serversteuerung:
+  --kill-server [<flag>]    mit flag: nur diesen Prozess beenden (auch Erfolg, wenn nicht vorhanden)
+                            ohne flag: einziger → beenden; mehrere → Liste; keiner → Hinweis
+  --start-server [<flag>]   Start mit Kennzeichen versehen (<flag> optional, wird sonst erzeugt; Format wird nicht geprüft)
+
+Client:
+  --address <addr>          Zieladresse, Vorgabe unix:/run/qxeco/control.sock
+    TCP:  127.0.0.1:12345
+    Unix: unix:/tmp/123456.sock  oder  unix:///tmp/123456.sock
+    Fd:   fd:3              bereits verbundenen fd wiederverwenden (WS darauf direkt starten)
+  --json                    (aus Kompatibilitätsgründen) JSON immer nach stdout
+  --no-human-fmt            menschenlesbare Ausgabe (standardmäßig stderr) abschalten; praktisch für Pipes mit JSON
+  Ausgabekanäle: JSON→stdout (Maschine/Pipe), menschenlesbar→stderr (fürs Auge); gleichzeitig möglich
+
+Argumentformat (k=v):
+  Alle Argumente werden als key=value übergeben, die Reihenfolge ist beliebig.
+  Beispiel: ${var:argv0} pay wallet_id=w1 to=w2 amount=100 coin=Star
+  Verschachtelung (Map) mit Punkt: name.en_US=Star name.zh_CN=星
+  Kompatibilität: einige Befehle akzeptieren auch kurze Positionsargumente
+       coin create <id> [symbol] [decimals]
+  Fehlende Pflichtfelder werden gesammelt in einer Meldung gemeldet.
+
+Unterbefehle:
+  coin list
+  coin get id=<id>
+  coin create id=<id> [symbol=<S>] [decimals=<N>] [name.en_US=<n>] [description.en_US=<d>]
+  coin set-main id=<id>
+  coin update id=<id> [symbol=<S>] [decimals=<N>]
+  coin delete id=<id>
+  balance wallet_id=<wid> [coin=<id>]
+  add wallet_id=<wid> amount=<n> [coin=<id>]
+  remove wallet_id=<wid> amount=<n> [coin=<id>]
+  pay wallet_id=<wid> to=<to> amount=<n> [coin=<id>]
+  tx wallet_id=<wid> [coin=<id>] [limit=<N>]
+  subscribe wallet_id=<wid> [event_types...]
+  unsubscribe wallet_id=<wid>
+  wallet create platform_uid=<puid> [wallet_id=<wid>] [is_default=true]
+  wallet list [platform_id=<pid>]
+  wallet default wallet_id=<wid> [platform_id=<pid>]
+  wallet remove [wallet_id=<wid>] [platform_id=<pid>]
+  wallet add platform_uid=<puid> [wallet_id=<wid>] [platform_id=<pid>]
+  wallet respond code=<code> platform_uid=<puid> wallet_id=<wid> [username=<U>] [nickname=<N>]
+  wallet holders wallet_id=<wid>
+  raw <json>                eine rohe Anfrage direkt senden
+
+Umgebungsvariablen:
+  ECONOMY_CONFIG(Standard-Konfigurationspfad), RUST_LOG
+"""

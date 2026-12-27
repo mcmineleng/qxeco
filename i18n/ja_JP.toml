@@ -1,8 +1,8 @@
-# qxeco 框架文案 —— 日本語 (ja_JP)
-# 源文件: 翻译/编译 .locale 用, 运行期不读。编译成 ja_JP.locale 放到 <cwd>/locale/。
+# qxeco フレームワーク文言 —— 日本語 (ja_JP)
+# ソースファイル: 翻訳/コンパイル用。実行時には読まない。<cwd>/locale/ に ja_JP.locale を置く。
 
 [locale.ja_JP]
-"cli.fatal" = "致命エラー: ${var:msg}"
+"cli.fatal" = "致命的エラー: ${var:msg}"
 "cli.usage_hint" = "使い方は `${var:cmd} --help` を実行してください"
 "cli.help_hint" = "使い方は `qxeco --help` を実行してください"
 
@@ -24,3 +24,79 @@
 "ctl.unknown_update_opt" = "不明な update オプション: ${var:opt}"
 "ctl.amount_must_be_int" = "amount は整数でなければなりません: ${var:val}"
 "ctl.decimals_range" = "decimals は 0〜18 の範囲で指定してください"
+
+# ---- k=v 引数パーサのエラー（k=v リファクタで追加）----
+"err.kv_empty_key" = "k=v 引数に空のキーがあります"
+"err.kv_bad_dot" = "ドット付きキー ${var:key} は使用できません（${var:parent} は map 型のフィールドではありません）"
+"err.kv_not_map" = "${var:key} は map 型のフィールドではないため、ドット付きキーは使用できません"
+"err.kv_unknown_flag" = "不明なオプション ${var:flag}。${var:hint}"
+"err.kv_unexpected_pos" = "想定外の位置引数 ${var:val}（期待: ${var:want}）"
+"err.kv_type" = "${var:key} の値が不正です: ${var:want} である必要がありますが、${var:val} でした"
+"err.kv_missing" = "必須フィールドが不足しています: ${var:fields}  （例: ${var:example}）"
+
+# ---- --help 全文（argv0 は実行ファイル名に置換）----
+"help.all" = """
+${var:argv0} - 経済システムサービス (サーバー + コントロールクライアント)
+
+使い方:
+  ${var:argv0} --server [--config <パス>] [--config-<キー>=<値>...]   サーバーをフォアグラウンドで起動
+  ${var:argv0} --start-server [--config <パス>] [--config-<キー>=<値>...]
+                                                              サーバーをバックグラウンド(孤立プロセス)で起動して終了
+  ${var:argv0} --ctl [--address <addr>] <サブコマンド> [引数...]  コントロールクライアント
+  ${var:argv0} <サブコマンド> [引数...]                         --ctl と同等
+
+引数（--server / --start-server の直後に記述）:
+  --config <パス>            config.json のパスを指定
+  --config-<キー>=<値>       今回の起動だけ設定を上書き（複数指定可）
+     例: --config-server.listeners=["127.0.0.1:12345"]
+         --config-server.listeners=["fd:3"]   (listen 済み fd を継承、systemd socket 起動)
+         --config-auth.token=abc
+
+サーバー制御:
+  --kill-server [<flag>]    flag を指定すればそのプロセスのみ停止（存在しなくても成功）
+                            flag 省略時: 1件なら停止、複数なら一覧表示、0件なら案内
+  --start-server [<flag>]   起動時にフラグを付与（<flag> 省略時は自動生成、書式チェックなし）
+
+クライアント:
+  --address <addr>          接続先、既定は unix:/run/qxeco/control.sock
+    TCP:  127.0.0.1:12345
+    Unix: unix:/tmp/123456.sock  または  unix:///tmp/123456.sock
+    Fd:   fd:3              接続済み fd を再利用（その上で直接 WS を開始）
+  --json                    （互換維持）JSON を常に stdout へ出力
+  --no-human-fmt            人間向け出力（既定では stderr）を無効化、パイプで JSON を取る際に便利
+  出力先: JSON→stdout（機械/パイプ用）、人間向け→stderr（目視用）、同時出力可
+
+引数の書き方（k=v 形式）:
+  すべての引数は key=value 形式で渡し、並び順は任意です。
+  例: ${var:argv0} pay wallet_id=w1 to=w2 amount=100 coin=Star
+  入れ子（map）はドット記法: name.en_US=Star name.zh_CN=星
+  補完: 少数のコマンドは短い位置引数も受け付けます
+       coin create <id> [symbol] [decimals]
+  必須項目が不足している場合、不足分を一度に列挙して報告します。
+
+サブコマンド一覧:
+  coin list
+  coin get id=<id>
+  coin create id=<id> [symbol=<S>] [decimals=<N>] [name.en_US=<n>] [description.en_US=<d>]
+  coin set-main id=<id>
+  coin update id=<id> [symbol=<S>] [decimals=<N>]
+  coin delete id=<id>
+  balance wallet_id=<wid> [coin=<id>]
+  add wallet_id=<wid> amount=<n> [coin=<id>]
+  remove wallet_id=<wid> amount=<n> [coin=<id>]
+  pay wallet_id=<wid> to=<to> amount=<n> [coin=<id>]
+  tx wallet_id=<wid> [coin=<id>] [limit=<N>]
+  subscribe wallet_id=<wid> [event_types...]
+  unsubscribe wallet_id=<wid>
+  wallet create platform_uid=<puid> [wallet_id=<wid>] [is_default=true]
+  wallet list [platform_id=<pid>]
+  wallet default wallet_id=<wid> [platform_id=<pid>]
+  wallet remove [wallet_id=<wid>] [platform_id=<pid>]
+  wallet add platform_uid=<puid> [wallet_id=<wid>] [platform_id=<pid>]
+  wallet respond code=<code> platform_uid=<puid> wallet_id=<wid> [username=<U>] [nickname=<N>]
+  wallet holders wallet_id=<wid>
+  raw <json>                生のリクエストを1件送信
+
+環境変数:
+  ECONOMY_CONFIG(既定の設定パス), RUST_LOG
+"""
