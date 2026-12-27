@@ -1029,17 +1029,6 @@ fn build_request(args: &[String]) -> Result<(String, serde_json::Value), String>
     }
 }
 
-fn need(v: &[String], i: usize, name: &str) -> Result<String, String> {
-    v.get(i).cloned().ok_or_else(|| t_vars("err.missing_arg", kv("name", name.to_string())))
-}
-fn opt(v: &[String], i: usize) -> Option<String> {
-    v.get(i).filter(|s| !s.is_empty()).cloned()
-}
-fn parse_amount(s: String) -> Result<i64, String> {
-    s.parse::<i64>()
-        .map_err(|_| t_vars("ctl.amount_must_be_int", kv("val", s)))
-}
-
 /// 尝试从默认/环境变量配置里读 token, 便于 ctl 免手动传 token
 fn read_token_from_default_config() -> Option<String> {
     let path = std::env::var("ECONOMY_CONFIG")
