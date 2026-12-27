@@ -504,31 +504,65 @@ fn gen_start_flag() -> String {
     format!("{}+{}", ts, std::process::id())
 }
 
-/// 枚举当前机器上带 --start-flag= 的 qxeco 服务端进程。
-/// 只认: exe 名含 "qxeco" 且 argv 含 "--server"(前台/后台服务端) 且 argv 含 --start-flag=<flag>。
-/// 返回 (pid, flag)。systemd/手动启动(无 --start-flag) 的一律忽略, 不会被误杀。
+/// 取进程的可执行文件名(Linux: readlink /proc/<pid>/exe), 作为 name() 的兜底。
+/// name() 在 Linux 取 /proc/<pid>/comm, 会被 prctl/线程名改写, 且截断到 15 字符, 不可靠。
+#[cfg(target_os = "linux")]
+fn exe_basename(pid: u32) -> Option<String> {
+    let p = format!("/proc/{}/exe", pid);
+    std::fs::read_link(&p).ok().and_then(|pb| {
+        pb.file_name().map(|n| n.to_string_lossy().into_owned())
+    })
+}
+
+#[cfg(not(target_os = "linux"))]
+fn exe_basename(_pid: u32) -> Option<String> {
+    None
+}
+
+/// 判定某进程是不是"本工具启动的 qxeco 服务端"。
+/// 唯一权威判据是 argv 里的 --start-flag=<flag>(由 --start-server 亲自注入, 不会与外部进程相撞);
+/// 进程名只用于日志/提示, 不作为拦截条件 —— comm 会被线程名改写且截断 15 字符, 拿它当硬闸会漏杀。
+fn proc_identity(pid: u32, proc_: &sysinfo::Process) -> (bool, Option<String>) {
+    let cmd = proc_.cmd();
+    let args: Vec<&str> = cmd.iter().filter_map(|a| a.to_str()).collect();
+    let flag = args.iter().find_map(|a| a.strip_prefix(START_FLAG_PREFIX)).map(|s| s.to_string());
+    let name = proc_.name().to_string_lossy().into_owned();
+    let exe = exe_basename(pid);
+    let looks_ours = name.contains("qxeco")
+        || exe.as_deref().is_some_and(|e| e.contains("qxeco"))
+        || args.first().is_some_and(|a0| a0.contains("qxeco"));
+    (looks_ours, flag.filter(|f| !f.is_empty()))
+}
+
+/// 枚举当前机器上带 --start-flag= 的服务端进程, 返回 (pid, flag)。
+/// flag 为不透明标识: 本工具只做透传与展示, 不解析其格式、不校验其中的 pid。
+/// 无 --start-flag 的进程(systemd/手动启动/前台)一律忽略, 不会被误杀。
 fn find_start_flagged() -> Vec<(u32, String)> {
     use sysinfo::{ProcessesToUpdate, System};
     let mut sys = System::new();
     sys.refresh_processes(ProcessesToUpdate::All, true);
     let mut out = Vec::new();
     for (pid, proc_) in sys.processes() {
-        let name = proc_.name().to_string_lossy();
-        if !name.contains("qxeco") {
-            continue;
+        let (_ours, flag) = proc_identity(pid.as_u32(), proc_);
+        if let Some(f) = flag {
+            out.push((pid.as_u32(), f));
         }
-        let cmd = proc_.cmd();
-        // sysinfo 0.32 的 cmd() 返回 &[OsString], OsString 没有 strip_prefix。
-        // 先转 &str 再做前缀匹配; 非 UTF-8 参数跳过(flag 恒为 ASCII, 不影响识别)。
-        let args: Vec<&str> = cmd.iter().filter_map(|a| a.to_str()).collect();
-        // 必须是服务端进程: argv 里含 --server / --start-server
-        if !args.iter().any(|&a| a == "--server" || a == "--start-server") {
-            continue;
-        }
-        if let Some(flag) = args.iter().find_map(|a| a.strip_prefix(START_FLAG_PREFIX)) {
-            if !flag.is_empty() {
-                out.push((pid.as_u32(), flag.to_string()));
-            }
+    }
+    out
+}
+
+/// 诊断用: 枚举"看起来像 qxeco 但没被识别"的进程, 用于在 kill_none 时给出可操作的提示,
+/// 而不是只甩一句 server.kill_none 让人猜。
+fn find_qxeco_like_unmatched() -> Vec<(u32, String)> {
+    use sysinfo::{ProcessesToUpdate, System};
+    let mut sys = System::new();
+    sys.refresh_processes(ProcessesToUpdate::All, true);
+    let mut out = Vec::new();
+    for (pid, proc_) in sys.processes() {
+        let (ours, flag) = proc_identity(pid.as_u32(), proc_);
+        if ours && flag.is_none() {
+            let name = proc_.name().to_string_lossy().into_owned();
+            out.push((pid.as_u32(), name));
         }
     }
     out
@@ -566,10 +600,20 @@ fn run_kill_server(flag: Option<String>) -> Result<(), Box<dyn std::error::Error
         }));
         return Ok(());
     }
-    // 无 flag: 自动模式
+    // 无 flag: 自动模式 —— 只有一个就杀; 多个则列清单(含 pid 与 flag)让用户自己挑; 零个给诊断。
     match found.len() {
         0 => {
             eprintln!("{}", t("server.kill_none"));
+            // 诊断: 若存在看起来像 qxeco 的服务端但没带 --start-flag, 说明是 systemd/手动/前台启动的,
+            // 按设计不自动杀, 但把 pid 告诉用户, 免得只剩一句 kill_none 无从下手。
+            let like = find_qxeco_like_unmatched();
+            if !like.is_empty() {
+                let mut list = String::new();
+                for (pid, n) in &like {
+                    list.push_str(&format!("  pid {}  ({})\n", pid, n));
+                }
+                eprintln!("{}", t_vars("server.kill_hint_unflagged", kv("list", list)));
+            }
             Ok(())
         }
         1 => {
@@ -587,10 +631,10 @@ fn run_kill_server(flag: Option<String>) -> Result<(), Box<dyn std::error::Error
             Ok(())
         }
         _ => {
-            // 多实例: 打印列表, 提示用 --kill-server <flag>, 退出码 0(不是 1)
+            // 多实例: 只列清单+退出, 不擅自选择。flag 是不透明串, 原样回显供 --kill-server <flag> 复用。
             let mut list = String::new();
             for (pid, f) in &found {
-                list.push_str(&format!("  pid {}  --kill-server {}\n", pid, f));
+                list.push_str(&format!("  pid {}\t{}\n", pid, f));
             }
             eprintln!("{}", t_vars("server.kill_multi", kv("list", list)));
             Ok(())

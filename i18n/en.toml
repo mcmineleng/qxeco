@@ -149,6 +149,7 @@
 "server.kill_failed" = "qxeco: failed to kill pid ${var:pid}"
 "server.kill_none" = "qxeco: no start-flagged background server found (systemd/manual ones are left untouched)"
 "server.kill_multi" = "qxeco: multiple start-flagged servers found, specify one:\n${var:list}"
+"server.kill_hint_unflagged" = 'qxeco: unflagged qxeco-like processes (not auto-killed, use `kill <pid>` if needed):\n${var:list}'
 
 # ---- k=v 参数解析 ----
 "err.kv_empty_key" = "empty key in k=v argument"
